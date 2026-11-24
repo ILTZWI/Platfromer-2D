@@ -1,14 +1,13 @@
 using System.Collections;
 using UnityEngine;
 
-public class Cooldown : MonoBehaviour
+public abstract class Cooldown : MonoBehaviour
 {
     [SerializeField] private float _duration = 1f;
 
     private WaitForSeconds _wait;
 
     public bool IsReady { get; private set; } = true;
-
 
     private void Awake()
     {

@@ -2,12 +2,13 @@ using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class Player : MonoBehaviour, IDamageable
+public class Player : MonoBehaviour, IDamageable, IHealable
 {
     [SerializeField] private Mover _playerMover;
     [SerializeField] private Attacker _attacker;
+    [SerializeField] private Vampirism _vampirism;
     [SerializeField] private Health _health;
-    [SerializeField] private Cooldown _cooldown;
+    [SerializeField] private CooldownBaseAttack _cooldownAttack;
     [SerializeField] private InputHandler _inputHandler;
     [SerializeField] private AnimationHandler _animationHandler;
     [SerializeField] private CollisionHandler _collisionHandler;
@@ -26,6 +27,7 @@ public class Player : MonoBehaviour, IDamageable
     {
         Attack();
         HasEnoughtHealth();
+        UseAbility();
     }
 
     private void FixedUpdate()
@@ -50,17 +52,30 @@ public class Player : MonoBehaviour, IDamageable
 
     private void Attack()
     {
-        if (_inputHandler.MouseButtonDowned && _cooldown.IsReady)
+        if (_inputHandler.MouseButtonDowned && _cooldownAttack.IsReady)
         {
             _attacker.DetectEnemy();
             _animationHandler.SetupAnimationAttack();
-            _cooldown.StartCooldown();
+            _cooldownAttack.StartCooldown();
         }
     }
 
-    public void TakeDamage(int damage)
+    private void UseAbility()
+    {
+        if (_inputHandler.AbilityKeyDowned)
+        {
+            _vampirism.StartCoroutine();
+        }
+    }
+
+    public void TakeDamage(float damage)
     {
         _health.TakeDamage(damage);
+    }
+
+    public void Healthing(float healingValue)
+    {
+        _health.Healthing(healingValue);
     }
 
     private void HasEnoughtHealth()
@@ -70,6 +85,7 @@ public class Player : MonoBehaviour, IDamageable
             ExitGame();
         }
     }
+
     private void ProccesMove()
     {
         if (_inputHandler.Direction != 0)
@@ -101,8 +117,8 @@ public class Player : MonoBehaviour, IDamageable
     {
         Application.Quit();
 
-        #if UNITY_EDITOR
+#if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
-        #endif
+#endif
     }
 }

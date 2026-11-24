@@ -106,7 +106,7 @@ public class Enemy : MonoBehaviour, IDamageable
         return distance;
     }
 
-    public void TakeDamage(int enemyDamage)
+    public void TakeDamage(float enemyDamage)
     {
         _health.TakeDamage(enemyDamage);
     }

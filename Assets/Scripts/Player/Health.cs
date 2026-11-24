@@ -9,15 +9,17 @@ public class Health : MonoBehaviour
 
     public event Action HealthChanged;
 
-    public void TakeDamage(int damage)
+    public void TakeDamage(float damage)
     {
         HealthLevel -= damage;
         HealthChanged?.Invoke();
     }
 
-    public void Healthing(int healingValue)
+    public void Healthing(float healingValue)
     {
+        Debug.Log("хил 2    ");
         HealthLevel += healingValue;
         HealthChanged?.Invoke();
+
     }
 }
