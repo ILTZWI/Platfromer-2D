@@ -83,7 +83,7 @@ public class HeroKnight : MonoBehaviour {
             m_facingDirection = -1;
         }
 
-        // Move
+        // Patrol
         if (!m_rolling )
             m_body2d.linearVelocity = new Vector2(inputX * m_speed, m_body2d.linearVelocity.y);
 

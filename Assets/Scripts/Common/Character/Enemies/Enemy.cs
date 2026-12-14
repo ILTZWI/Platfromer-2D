@@ -1,14 +1,16 @@
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class Enemy : MonoBehaviour, IDamageable
+public class Enemy : Character, IDamageable
 {
     [SerializeField] private Mover _mover;
     [SerializeField] private Attacker _attacker;
-    [SerializeField] private Cooldown _cooldown;
+    [SerializeField] private CooldownBaseAttack _cooldown;
     [SerializeField] private DetectionZone _detectionZone;
     [SerializeField] private Transform[] _positions;
     [SerializeField] private AnimationHandler _animationHandler;
+    [SerializeField] private DirectionSwitcher _directionSwitcher;
     [SerializeField] private Fliper _fliper;
     [SerializeField] private Health _health;
 
@@ -19,6 +21,8 @@ public class Enemy : MonoBehaviour, IDamageable
 
     private int _currentPositionIndex = 0;
 
+    public event Action<Character> _healthDepleted;
+
     private void Awake()
     {
         _rigidbody = GetComponent<Rigidbody2D>();
@@ -26,9 +30,8 @@ public class Enemy : MonoBehaviour, IDamageable
 
     private void Update()
     {
-        Move();
+        Patrol();
         Attack();
-        HasEnoughHealth();
     }
 
     private void OnEnable()
@@ -41,7 +44,7 @@ public class Enemy : MonoBehaviour, IDamageable
         _detectionZone.Detected -= OnDetected;
     }
 
-    private void Move()
+    private void Patrol()
     {
         if (_isDetected == false)
         {
@@ -50,13 +53,7 @@ public class Enemy : MonoBehaviour, IDamageable
             _mover.Move(GetDirection(target), _rigidbody);
             _fliper.TurnAsaidSprite(GetDirection(target));
 
-            if (CompareDistance(target) < 0.1)
-            {
-                _currentPositionIndex++;
-
-                if (_currentPositionIndex >= _positions.Length)
-                    _currentPositionIndex = 0;
-            }
+            _currentPositionIndex = _directionSwitcher.SwitchDirection(target, _positions, _rigidbody);
         }
         else
         {
@@ -81,16 +78,8 @@ public class Enemy : MonoBehaviour, IDamageable
         if (_detectionZone.IsDetected && _cooldown.IsReady)
         {
             _animationHandler.SetupAnimationAttack();
-            _attacker.DetectEnemy();
+            _attacker.Attack();
             _cooldown.StartCooldown();
-        }
-    }
-
-    private void HasEnoughHealth()
-    {
-        if (_health.HealthLevel <= 0)
-        {
-            Destroy(gameObject);
         }
     }
 
@@ -100,14 +89,15 @@ public class Enemy : MonoBehaviour, IDamageable
         return direction;
     }
 
-    private float CompareDistance(Transform target)
+    public void TakeDamage(float damage)
     {
-        float distance = (_rigidbody.transform.position - target.position).sqrMagnitude;
-        return distance;
-    }
-
-    public void TakeDamage(float enemyDamage)
-    {
-        _health.TakeDamage(enemyDamage);
+        if (_health.HealthLevel > _health.HealthLevelMin)
+        {
+            _health.TakeDamage(damage);
+        }
+        else if (_health.HealthLevel <= _health.HealthLevelMin)
+        {
+            _healthDepleted?.Invoke(this);
+        }
     }
 }

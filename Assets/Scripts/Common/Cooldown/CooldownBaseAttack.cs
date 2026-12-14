@@ -1,9 +1,11 @@
 using System.Collections;
 using UnityEngine;
 
-public abstract class Cooldown : MonoBehaviour
+public class CooldownBaseAttack : MonoBehaviour 
 {
     [SerializeField] private float _duration = 1f;
+
+    private Coroutine _coroutine;
 
     private WaitForSeconds _wait;
 
@@ -11,13 +13,13 @@ public abstract class Cooldown : MonoBehaviour
 
     private void Awake()
     {
-       _wait = new WaitForSeconds(_duration);
+        _wait = new WaitForSeconds(_duration);
     }
 
     public void StartCooldown()
     {
         if (IsReady)
-            StartCoroutine(CooldownRoutine());
+            _coroutine = StartCoroutine(CooldownRoutine());
     }
 
     private IEnumerator CooldownRoutine()

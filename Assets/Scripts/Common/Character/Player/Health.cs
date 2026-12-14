@@ -20,6 +20,5 @@ public class Health : MonoBehaviour
         Debug.Log("хил 2    ");
         HealthLevel += healingValue;
         HealthChanged?.Invoke();
-
     }
 }

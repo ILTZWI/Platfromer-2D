@@ -2,11 +2,11 @@ using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class Player : MonoBehaviour, IDamageable, IHealable
+public class Player : Character, IDamageable, IHealable
 {
     [SerializeField] private Mover _playerMover;
     [SerializeField] private Attacker _attacker;
-    [SerializeField] private Vampirism _vampirism;
+    [SerializeField] private VampirismAbility _vampirismAbility;
     [SerializeField] private Health _health;
     [SerializeField] private CooldownBaseAttack _cooldownAttack;
     [SerializeField] private InputHandler _inputHandler;
@@ -18,6 +18,8 @@ public class Player : MonoBehaviour, IDamageable, IHealable
 
     public Rigidbody2D Rigidbody { get; private set; }
 
+    public event Action<Character> _healthDepleted;
+
     private void Awake()
     {
         Rigidbody = GetComponent<Rigidbody2D>();
@@ -26,8 +28,6 @@ public class Player : MonoBehaviour, IDamageable, IHealable
     private void Update()
     {
         Attack();
-        HasEnoughtHealth();
-        UseAbility();
     }
 
     private void FixedUpdate()
@@ -43,18 +43,20 @@ public class Player : MonoBehaviour, IDamageable, IHealable
     private void OnEnable()
     {
         _collisionHandler.Encountered += OnEncounterd;
+        _inputHandler.AbilityKeyDowned += OnDownKeyAbility;
     }
 
     private void OnDisable()
     {
         _collisionHandler.Encountered -= OnEncounterd;
+        _inputHandler.AbilityKeyDowned -= OnDownKeyAbility;
     }
 
     private void Attack()
     {
         if (_inputHandler.MouseButtonDowned && _cooldownAttack.IsReady)
         {
-            _attacker.DetectEnemy();
+            _attacker.Attack();
             _animationHandler.SetupAnimationAttack();
             _cooldownAttack.StartCooldown();
         }
@@ -62,28 +64,28 @@ public class Player : MonoBehaviour, IDamageable, IHealable
 
     private void UseAbility()
     {
-        if (_inputHandler.AbilityKeyDowned)
+        if (_inputHandler.AbilityKeyDown)
         {
-            _vampirism.StartCoroutine();
+            _vampirismAbility.StartCoroutineAbility();
         }
     }
 
     public void TakeDamage(float damage)
     {
-        _health.TakeDamage(damage);
+        if (_health.HealthLevel > _health.HealthLevelMin)
+        {
+            _health.TakeDamage(damage);
+        }
+        else if (_health.HealthLevel == _health.HealthLevelMin)
+        {
+            _healthDepleted?.Invoke(this);
+            ExitGame();
+        }
     }
 
     public void Healthing(float healingValue)
     {
         _health.Healthing(healingValue);
-    }
-
-    private void HasEnoughtHealth()
-    {
-        if (_health.HealthLevel <= 0)
-        {
-            ExitGame();
-        }
     }
 
     private void ProccesMove()
@@ -98,6 +100,11 @@ public class Player : MonoBehaviour, IDamageable, IHealable
             _playerMover.Jump(Rigidbody);
             _animationHandler.SetupAnimationJump();
         }
+    }
+
+    private void OnDownKeyAbility()
+    {
+        UseAbility();
     }
 
     private void OnEncounterd(Collision2D collision)
